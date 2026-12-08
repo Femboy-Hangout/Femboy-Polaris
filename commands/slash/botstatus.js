@@ -17,6 +17,7 @@ async run(client, int, tools) {
 
     let botStatus = [
         `**Maintainer:** **[Femboy Hangout](https://discord.gg/femboyhangout)** 🌸`,
+        `**Contributor:** **[Antigravity](https://antigravity.google)** ✨`,
         `**Original creator:** **[Colon](https://gdcolon.com)** 🦊⛩️`,
         `**Version:** v${versionNumber} - updated <t:${Math.round(client.version.updated / 1000)}:R>`,
         `**Shard:** ${client.shard.id}/${client.shard.count - 1}`,
