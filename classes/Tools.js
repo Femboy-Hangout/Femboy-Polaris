@@ -1,4 +1,4 @@
-const config = require('../config.json')
+const config = require('./Config.js')
 const Discord = require('discord.js')
 
 // this class contains all sorts of misc functions used around the bot

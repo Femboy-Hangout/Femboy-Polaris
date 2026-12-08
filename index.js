@@ -1,7 +1,7 @@
 const Discord = require("discord.js")
 const fs = require("fs")
 
-const config = require("./config.json")
+const config = require("./classes/Config.js")
 
 const Tools = require("./classes/Tools.js")
 const Model = require("./classes/DatabaseModel.js")

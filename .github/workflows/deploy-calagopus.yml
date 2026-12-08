@@ -1,0 +1,40 @@
+name: Deploy to Calagopus
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "readme.md"
+      - "LICENSE"
+      - "Dockerfile"
+      - "docker-compose.yml"
+      - "calagopus/**"
+      - ".github/**"
+  workflow_dispatch:
+
+jobs:
+  restart-calagopus:
+    name: Restart Calagopus Server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Calagopus server restart
+        env:
+          CALAGOPUS_URL: ${{ secrets.CALAGOPUS_URL }}
+          CALAGOPUS_API_KEY: ${{ secrets.CALAGOPUS_API_KEY }}
+          CALAGOPUS_SERVER_ID: ${{ secrets.CALAGOPUS_SERVER_ID }}
+        run: |
+          set -eo pipefail
+          if [ -z "$CALAGOPUS_URL" ] || [ -z "$CALAGOPUS_API_KEY" ] || [ -z "$CALAGOPUS_SERVER_ID" ]; then
+            echo "Skipping Calagopus deploy: configure CALAGOPUS_URL, CALAGOPUS_API_KEY, and CALAGOPUS_SERVER_ID repository secrets."
+            exit 0
+          fi
+
+          BASE_URL="${CALAGOPUS_URL%/}"
+          curl --silent --show-error --fail-with-body \
+            -X POST "${BASE_URL}/api/client/servers/${CALAGOPUS_SERVER_ID}/power" \
+            -H "Authorization: Bearer ${CALAGOPUS_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json" \
+            -d '{"action":"restart"}'
+          echo "Successfully triggered restart on Calagopus server ${CALAGOPUS_SERVER_ID}."

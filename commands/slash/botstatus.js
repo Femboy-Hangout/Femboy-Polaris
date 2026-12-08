@@ -1,5 +1,5 @@
 const { dependencies } = require('../../package.json');
-const config = require("../../config.json")
+const config = require("../../classes/Config.js")
 
 module.exports = {
 metadata: {

@@ -1,4 +1,4 @@
-const config = require("../../config.json")
+const config = require("../../classes/Config.js")
 const DiscordBuilders = require("@discordjs/builders")
 const Discord = require("discord.js")
 const { REST } = require("@discordjs/rest")

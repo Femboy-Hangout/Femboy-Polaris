@@ -1,0 +1,249 @@
+{
+    "_comment": "Calagopus / Pterodactyl (PTDL_v2) egg for Femboy Polaris",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": "https://raw.githubusercontent.com/Femboy-Hangout/Femboy-Polaris/main/calagopus/egg-femboy-polaris.json"
+    },
+    "exported_at": "2026-12-08T19:00:00+00:00",
+    "name": "Femboy Polaris",
+    "author": "admin@femboyhangout.org",
+    "description": "Femboy Polaris \u2014 performance-optimized, security-hardened Discord XP bot and web dashboard. Pulls from GitHub, auto-binds to Calagopus SERVER_PORT, and supports automated GitHub Actions redeploys via AUTO_UPDATE.",
+    "features": [],
+    "docker_images": {
+        "Node.js 20 (Recommended)": "ghcr.io/pterodactyl/yolks:nodejs_20_debian",
+        "Node.js 22": "ghcr.io/pterodactyl/yolks:nodejs_22"
+    },
+    "file_denylist": [],
+    "startup": "if [[ -d .git ]] && [[ \"{{AUTO_UPDATE}}\" == \"1\" || \"{{AUTO_UPDATE}}\" == \"true\" ]]; then git config --global --add safe.directory /home/container; git fetch origin \"{{GIT_BRANCH}}\" && git checkout -f -B \"{{GIT_BRANCH}}\" FETCH_HEAD && git log -1 --oneline || echo \"Warning: git auto-update failed, starting with current files\"; fi; DEPS_HASH=$(cat package.json package-lock.json 2>/dev/null | sha256sum | cut -c1-64); if [[ ! -d node_modules || ! -f .deps_hash || \"$(cat .deps_hash 2>/dev/null)\" != \"$DEPS_HASH\" ]]; then /usr/local/bin/npm install --omit=dev && echo \"$DEPS_HASH\" > .deps_hash; fi; exec /usr/local/bin/node /home/container/polaris.js",
+    "config": {
+        "files": "{}",
+        "startup": "{\"done\":[\"Bot online!\"],\"strip_ansi\":true}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nset -e\n\napt-get update\napt-get install -y --no-install-recommends git ca-certificates make g++ python3\n\nmkdir -p /mnt/server\ncd /mnt/server\ngit config --global --add safe.directory /mnt/server\n\nREPO_URL=\"${GIT_ADDRESS:-https://github.com/Femboy-Hangout/Femboy-Polaris}\"\nREPO_BRANCH=\"${GIT_BRANCH:-main}\"\n\nif [[ \"${REPO_URL}\" != *.git ]]; then\n    REPO_URL=\"${REPO_URL}.git\"\nfi\n\nCLONE_URL=\"${REPO_URL}\"\nif [[ -n \"${GIT_ACCESS_TOKEN}\" ]]; then\n    AUTH_USER=\"${GIT_USERNAME:-x-access-token}\"\n    PROTO=\"${REPO_URL%%://*}\"\n    REST=\"${REPO_URL#*://}\"\n    CLONE_URL=\"${PROTO}://${AUTH_USER}:${GIT_ACCESS_TOKEN}@${REST}\"\nfi\n\nif [[ -d .git ]]; then\n    echo \"Existing git repository found, syncing branch ${REPO_BRANCH}...\"\n    git remote set-url origin \"${CLONE_URL}\"\n    git fetch origin \"${REPO_BRANCH}\"\n    git checkout -f -B \"${REPO_BRANCH}\" FETCH_HEAD\nelif [[ -z \"$(ls -A /mnt/server)\" ]]; then\n    echo \"Cloning ${REPO_URL} (branch ${REPO_BRANCH})...\"\n    git clone --single-branch --branch \"${REPO_BRANCH}\" \"${CLONE_URL}\" .\nelse\n    echo \"Server directory is not empty, initializing git and syncing branch ${REPO_BRANCH}...\"\n    git init\n    git remote remove origin 2>/dev/null || true\n    git remote add origin \"${CLONE_URL}\"\n    git fetch origin \"${REPO_BRANCH}\"\n    git checkout -f -B \"${REPO_BRANCH}\" FETCH_HEAD\nfi\n\necho \"Installing Node.js dependencies...\"\nnpm install --omit=dev\ncat package.json package-lock.json 2>/dev/null | sha256sum | cut -c1-64 > .deps_hash\n\necho \"Femboy Polaris installation complete!\"\n",
+            "container": "node:20-trixie-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Discord Application ID",
+            "description": "Bot application / client ID from the Discord Developer Portal.",
+            "env_variable": "DISCORD_ID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 1,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord Bot Token",
+            "description": "Bot token from the Discord Developer Portal.",
+            "env_variable": "DISCORD_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": true,
+            "order": 2,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Discord OAuth2 Secret",
+            "description": "OAuth2 client secret (required when the web dashboard is enabled).",
+            "env_variable": "DISCORD_SECRET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": true,
+            "order": 3,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MongoDB URI",
+            "description": "Full MongoDB connection string (mongodb:// or mongodb+srv://). Preferred over IP/username/password fields.",
+            "env_variable": "MONGO_DB_URI",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": true,
+            "order": 4,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MongoDB Database Name",
+            "description": "MongoDB database name to store Polaris collections (servers, auth).",
+            "env_variable": "MONGO_DB_NAME",
+            "default_value": "polaris",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 5,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MongoDB Host / IP (Optional)",
+            "description": "Only used if MongoDB URI is left blank.",
+            "env_variable": "MONGO_DB_IP",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 6,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MongoDB Username (Optional)",
+            "description": "Only used if MongoDB URI is left blank.",
+            "env_variable": "MONGO_DB_USERNAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 7,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MongoDB Password (Optional)",
+            "description": "Only used if MongoDB URI is left blank.",
+            "env_variable": "MONGO_DB_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": true,
+            "order": 8,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Enable Web Server",
+            "description": "Enable the Express web dashboard and leaderboard (automatically listens on Calagopus SERVER_PORT).",
+            "env_variable": "ENABLE_WEB_SERVER",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 9,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Public Site URL",
+            "description": "Public URL of the web dashboard without a trailing slash (e.g. https://polaris.femboyhangout.org). Must match <Site URL>/auth in Discord OAuth2 Redirects.",
+            "env_variable": "SITE_URL",
+            "default_value": "https://polaris.femboyhangout.org",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 10,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Developer User IDs",
+            "description": "Comma-separated Discord user IDs allowed to run dev commands and JSON imports. Leave blank to use config.json.",
+            "env_variable": "DEVELOPER_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 11,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Test Server IDs",
+            "description": "Comma-separated Discord server IDs where dev slash commands auto-deploy on first boot. Leave blank to use config.json.",
+            "env_variable": "TEST_SERVER_IDS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 12,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Lock Bot to Developers Only",
+            "description": "Restrict bot usage to developer IDs only (useful for staging/dev instances).",
+            "env_variable": "LOCK_BOT_TO_DEV_ONLY",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 13,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto Update on Start",
+            "description": "Pull the latest commit from GitHub on every server start/restart and update dependencies if package.json changed.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 14,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Repository URL",
+            "description": "GitHub repository URL to clone and pull updates from.",
+            "env_variable": "GIT_ADDRESS",
+            "default_value": "https://github.com/Femboy-Hangout/Femboy-Polaris",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 15,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Branch",
+            "description": "Git branch to deploy (e.g. main for production or a staging branch).",
+            "env_variable": "GIT_BRANCH",
+            "default_value": "main",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 16,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Username (Private Repos)",
+            "description": "Optional GitHub username if cloning a private repository or fork.",
+            "env_variable": "GIT_USERNAME",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": false,
+            "order": 17,
+            "rules": "nullable|string",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Access Token (Private Repos)",
+            "description": "Optional GitHub Personal Access Token if cloning a private repository or fork.",
+            "env_variable": "GIT_ACCESS_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "secret": true,
+            "order": 18,
+            "rules": "nullable|string",
+            "field_type": "text"
+        }
+    ]
+}

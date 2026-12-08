@@ -14,7 +14,7 @@ const Tools = require('./classes/Tools.js')
 const Model = require("./classes/DatabaseModel.js");
 const LevelUpEmbed = require('./classes/LevelUpEmbed.js')
 const LevelUpMessage = require("./classes/LevelUpMessage.js")
-const auth = require('./config.json')
+const auth = require('./classes/Config.js')
 const curvePresets = require('./json/curve_presets.json')
 const schemaData = require("./database_schema.js")
 

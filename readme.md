@@ -13,6 +13,45 @@
   - Cryptographically secure 256-bit `HttpOnly`/`SameSite=Lax` session cookies, stored XSS escaping in the web dashboard, and upgraded Node 20 (`node:20-bookworm`) + patched Express/Mongoose/discord.js dependencies.
 - **Cloudflare & Nginx Proxy Manager Ready:**
   - Configured with `trust proxy`, `CF-Connecting-IP` per-IP rate limiting, edge `Cache-Control` headers for static assets, and `no-store` headers for dynamic API/OAuth routes.
+- **Calagopus Native Egg & Environment Configuration (`classes/Config.js`):**
+  - Ships with a ready-to-import Calagopus/Pterodactyl egg (`calagopus/egg-femboy-polaris.json`) and GitHub Actions auto-deploy workflow (`.github/workflows/deploy-calagopus.yml`).
+  - Automatically binds to `SERVER_PORT` / `PORT` and supports overriding `config.json` values through environment variables so git auto-updates never conflict with local edits.
+
+---
+
+## Calagopus Hosting & Automated Deployment
+
+Femboy Polaris includes a custom Calagopus (PTDL v2 compatible) egg at `calagopus/egg-femboy-polaris.json` and an automated redeploy workflow at `.github/workflows/deploy-calagopus.yml`.
+
+### 1. Import the Egg
+In your Calagopus panel, go to **Admin → Nests → `<your nest>` → Eggs → Import** and either:
+- Upload `calagopus/egg-femboy-polaris.json`, or
+- Choose **Import from URL** with:
+  ```text
+  https://raw.githubusercontent.com/Femboy-Hangout/Femboy-Polaris/main/calagopus/egg-femboy-polaris.json
+  ```
+
+### 2. Create the Server
+1. Go to **Admin → Servers → Create** and select the **Femboy Polaris** egg.
+2. Keep the default Docker image **`Node.js 20 (Recommended)`** (`ghcr.io/pterodactyl/yolks:nodejs_20_debian`).
+3. Assign a port allocation if you want the web dashboard/leaderboard — `classes/Config.js` automatically reads Calagopus's injected `SERVER_PORT` environment variable, so no manual port edit in `config.json` is needed.
+4. Fill in the **Startup** variables in Calagopus (no `.env` file required):
+   - **Required:** `DISCORD_ID`, `DISCORD_TOKEN`, `MONGO_DB_NAME`, and `MONGO_DB_URI` *(or `MONGO_DB_IP` / `MONGO_DB_USERNAME` / `MONGO_DB_PASSWORD`)*
+   - **Web Dashboard:** `DISCORD_SECRET`, `ENABLE_WEB_SERVER` (`1`), and `SITE_URL` *(e.g. `https://polaris.femboyhangout.org` — add `<SITE_URL>/auth` as an OAuth2 Redirect URI in the Discord Developer Portal)*
+   - **Optional Overrides:** `DEVELOPER_IDS`, `TEST_SERVER_IDS`, `LOCK_BOT_TO_DEV_ONLY`, `GIT_BRANCH`, `AUTO_UPDATE` (`1` by default)
+5. Point your reverse proxy (Nginx Proxy Manager, Caddy, or Cloudflare Tunnel) at `<node-ip>:<allocated-port>` for HTTPS, then start the server.
+   - The egg detects startup via `"Bot online!"`, stops cleanly on `^C` (`SIGINT`) so pending XP writes flush to MongoDB, and only runs `npm install --omit=dev` when `package.json` / `package-lock.json` changes.
+
+### 3. Automated Deploys on Push (GitHub Actions)
+To automatically redeploy whenever code is pushed to `main`:
+1. Make sure **`AUTO_UPDATE`** is set to `1` on your Calagopus server.
+2. In Calagopus, go to **Account → API Keys → Create** and create a Client API key with the **`control.restart`** permission.
+3. In your GitHub repository (**Settings → Secrets and variables → Actions**), add three repository secrets:
+   - `CALAGOPUS_URL` — your Calagopus panel URL (e.g. `https://panel.yourdomain.com`)
+   - `CALAGOPUS_API_KEY` — the Calagopus Client API key
+   - `CALAGOPUS_SERVER_ID` — your server's UUID or short ID from its Calagopus URL
+
+Pushes to `main` (excluding docs/CI/Docker-only changes) or manual runs of **Deploy to Calagopus** will restart the server, pull the latest commit, update dependencies if needed, and bring the bot back online.
 
 ---
 

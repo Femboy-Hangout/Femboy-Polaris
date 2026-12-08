@@ -1,5 +1,5 @@
 const LevelUpMessage = require("../../classes/LevelUpMessage.js")
-const config = require("../../config.json")
+const config = require("../../classes/Config.js")
 
 module.exports = {
 
