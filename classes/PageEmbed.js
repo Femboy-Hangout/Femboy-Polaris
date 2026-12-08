@@ -1,3 +1,4 @@
+const { MessageFlags } = require("discord.js")
 const Tools = require("./Tools.js")
 const tools = Tools.global
 
@@ -75,13 +76,18 @@ class PageEmbed {
 
         let pgButtonRow = pageButtons[0] ? tools.row(pageButtons) : null
         
-        if (!this.int) return int.reply(Object.assign({ embeds: [this.embed], components: pgButtonRow, fetchReply: true, ephemeral: this.ephemeral }, msgSettings)).then(msg => {
-            this.int = int
-            if (this.pages > 1) this.handleButtons(msg, pageButtons)
-        }).catch(() => {})
+        if (!this.int) {
+            let replyOptions = Object.assign({ embeds: [this.embed], components: pgButtonRow, withResponse: true }, msgSettings)
+            if (this.ephemeral) replyOptions.flags = MessageFlags.Ephemeral
+            return int.reply(replyOptions).then(res => {
+                let msg = res?.resource?.message || res
+                this.int = int
+                if (this.pages > 1 && msg) this.handleButtons(msg, pageButtons)
+            }).catch(() => {})
+        }
 
         else return this.int.editReply({embeds: [this.embed], components: pgButtonRow }).then(msg => {
-            this.handleButtons(msg, pageButtons)
+            if (msg) this.handleButtons(msg, pageButtons)
         }).catch(() => {})
     }
 
@@ -101,7 +107,7 @@ class PageEmbed {
         })
         collector.on('end', b => { 
             if (!buttonPressed) {
-                this.int.editReply({ components: tools.disableButtons(buttons) })
+                this.int.editReply({ components: tools.disableButtons(buttons) }).catch(() => {})
                 this.destroy()
             }
         })
@@ -109,7 +115,7 @@ class PageEmbed {
     }
 
     setPage(change, button, exact) {
-        if (button) button.deferUpdate()
+        if (button) button.deferUpdate().catch(() => {})
         let oldPage = this.page
 
         this.page = exact ? change : oldPage + change

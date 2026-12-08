@@ -67,7 +67,7 @@ client.updateStatus = function() {
 }
 
 // when online
-client.on("ready", () => {
+client.on(Discord.Events.ClientReady, () => {
     if (client.shard.id == client.shard.count - 1) console.log(`Bot online! (${+process.uptime().toFixed(2)} secs)`)
     client.startupTime = Date.now() - startTime
     client.version = version
@@ -135,7 +135,11 @@ client.on("interactionCreate", async int => {
     else if (config.lockBotToDevOnly && !tools.isDev()) return tools.warn("Only developers can use this bot!")
 
     try { await foundCommand.run(client, int, tools) }
-    catch(e) { console.error(e); int.reply({ content: "**Error!** " + e.message, ephemeral: true }) }
+    catch(e) {
+        console.error(e);
+        const replyFn = int.deferred || int.replied ? int.followUp.bind(int) : int.reply.bind(int);
+        replyFn({ content: "**Error!** " + e.message, flags: Discord.MessageFlags.Ephemeral }).catch(() => {});
+    }
 })
 
 client.on('error', e => console.warn(e))

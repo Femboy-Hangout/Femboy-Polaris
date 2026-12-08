@@ -35,9 +35,11 @@ async run(client, int, tools) {
     if (config.changelogURL) infoButtons.push({style: "Link", label: "Changelog", url: config.changelogURL})
     if (config.supportURL) infoButtons.push({style: "Link", label: "Support", url: config.supportURL})
 
-    int.reply({embeds: [embed], components: tools.row(tools.button(infoButtons)), fetchReply: true}).then(msg => {
+    int.reply({embeds: [embed], components: tools.row(tools.button(infoButtons)), withResponse: true}).then(res => {
+        let msg = res?.resource?.message || res
+        if (!msg) return
         embed.setFooter({ text: `Ping: ${tools.commafy(msg.createdTimestamp - int.createdAt)}ms`})
-        int.editReply({ embeds: [embed], components: msg.components })
-    })
+        return int.editReply({ embeds: [embed], components: msg.components })
+    }).catch(() => {})
 
 }}

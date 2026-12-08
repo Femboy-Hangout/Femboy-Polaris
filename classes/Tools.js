@@ -250,7 +250,8 @@ class Tools {
 
         // ignore the press if the user can't press that button
         this.buttonReply = function(int, message) {
-            return message ? int.reply(message) : int.deferUpdate()
+            if (!int) return
+            return (message ? int.reply(message) : int.deferUpdate()).catch(() => {})
         }
 
         // creates a component row without all the bullshit
@@ -264,7 +265,7 @@ class Tools {
         this.disableButtons = function(btns, selected) {
             let disabledBtns = btns.map(x => x.data.style == Discord.ButtonStyle.Link ? x : x.setDisabled())
             if (selected) {
-                selected.deferUpdate()
+                selected.deferUpdate().catch(() => {})
                 disabledBtns = disabledBtns.filter(x => x.customId == selected.customId)
             }
             return this.row(disabledBtns)
@@ -278,12 +279,14 @@ class Tools {
             if (typeof buttonData == "string") buttonData = [buttonData]
             let confirmBtns = this.confirmButtons(...buttonData)
 
-            let messageData = options.message || {}
+            let messageData = Object.assign({}, options.message || {})
             messageData.components = this.row(confirmBtns)
-            messageData.fetchReply = true
+            messageData.withResponse = true
 
             let activeConfirmation = true
-            return int.reply(messageData).then(msg => {
+            return int.reply(messageData).then(res => {
+                let msg = res?.resource?.message || res
+                if (!msg) return
 
                 let collector = msg.createMessageComponentCollector({ time: secs * 1000 })
 
@@ -292,7 +295,7 @@ class Tools {
 
                     else {
                         activeConfirmation = false
-                        msg.edit({components: this.disableButtons(confirmBtns, b)})
+                        msg.edit({components: this.disableButtons(confirmBtns, b)}).catch(() => {})
                         if (options.onClick) return options.onClick(b.customId == "confirm", msg, b)
                     }
 
@@ -303,7 +306,7 @@ class Tools {
                         if (options.onTimeout) return options.onTimeout(msg)
                     }
                 })
-            })
+            }).catch(() => {})
         }
 
         // edit the message if possible, otherwise post as reply
@@ -312,7 +315,7 @@ class Tools {
     
             else int.message.edit(data).catch(() => {
                 int.reply(data).catch(() => null)
-            }).then(() => int.deferUpdate())
+            }).then(() => int.deferUpdate().catch(() => null))
         }
 
         // xp is stored as an object, convert to array
@@ -323,7 +326,7 @@ class Tools {
         // sends an ephemeral reply, usually when the user did something wrong
         this.warn = function(msg) {
             if (msg.startsWith("*")) msg = this.errors[msg.slice(1)] || msg
-            return int.reply({content: this.errors[msg] || msg, ephemeral: true})
+            return int.reply({content: this.errors[msg] || msg, flags: Discord.MessageFlags.Ephemeral}).catch(() => {})
         }
 
         // get detailed position info on a channel, for sorting
